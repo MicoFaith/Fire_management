@@ -12,6 +12,7 @@ import {
   buildVerificationUrl,
   smtpReady,
 } from '../../shared/lib/email.js';
+import { authRateLimit } from '../../shared/middleware/security.js';
 
 const router = Router();
 const REQUIRE_VERIFICATION = process.env.REQUIRE_EMAIL_VERIFICATION !== 'false';
@@ -30,7 +31,7 @@ function createVerificationToken() {
   };
 }
 
-router.post('/register', registerRules, async (req, res) => {
+router.post('/register', authRateLimit, registerRules, async (req, res) => {
   try {
     const errors = validationResult(req);
     if (!errors.isEmpty()) {
@@ -185,7 +186,7 @@ router.post('/resend-verification', [
   });
 });
 
-router.post('/login', [
+router.post('/login', authRateLimit, [
   body('email').isEmail().normalizeEmail(),
   body('password').notEmpty(),
 ], async (req, res) => {

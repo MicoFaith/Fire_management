@@ -1,6 +1,7 @@
 import 'dotenv/config';
 import express from 'express';
 import cors from 'cors';
+import { securityHeaders, apiRateLimit } from '../../shared/middleware/security.js';
 import path from 'path';
 import { fileURLToPath } from 'url';
 import { createProxyMiddleware } from 'http-proxy-middleware';
@@ -23,7 +24,9 @@ const SERVICE_MAP = {
 };
 
 const app = express();
-app.use(cors({ origin: process.env.FRONTEND_URL || '*', credentials: true }));
+app.use(securityHeaders);
+app.use(apiRateLimit);
+app.use(cors({ origin: process.env.FRONTEND_URL || 'http://localhost:5173', credentials: true }));
 
 mountEmailVerificationPage(app);
 mountFrontendRedirects(app);

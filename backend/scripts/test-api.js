@@ -21,9 +21,22 @@ async function req(method, path, body, auth = true) {
   return { status: res.status, data };
 }
 
-async function run() {
+async function checkApi() {
   try {
-    let r = await req('POST', '/auth/login', { email: 'admin@tzw.ltd', password: 'Password123!' }, false);
+    const res = await fetch('http://localhost:8080/api/health');
+    if (!res.ok) throw new Error(`health ${res.status}`);
+  } catch (err) {
+    console.error('\n  API is not running on http://localhost:8080');
+    console.error('  Start: cd backend && npm run dev:microservices\n');
+    process.exit(1);
+  }
+}
+
+async function run() {
+  console.log('\n=== API TEST RESULTS ===\n');
+  await checkApi();
+  try {
+    let r = await req('POST', '/auth/login', { email: 'admin@tzw.ltd', password: 'User12345!' }, false);
     if (r.status !== 200) throw new Error(`login ${r.status}`);
     token = r.data.data.token;
     adminId = r.data.data.user.id;
@@ -34,13 +47,13 @@ async function run() {
     pass('GET /auth/validate');
 
     r = await req('POST', '/auth/register', {
-      firstName: 'Test', lastName: 'User', email: `test${Date.now()}@test.com`, password: 'Password123!',
+      firstName: 'Test', lastName: 'User', email: `test${Date.now()}@test.com`, password: 'User12345!',
     }, false);
     if (r.status !== 201) throw new Error(`register ${r.status}`);
     pass('POST /auth/register');
 
     r = await req('POST', '/auth/register', {
-      firstName: 'Dup', lastName: 'User', email: 'admin@tzw.ltd', password: 'Password123!',
+      firstName: 'Dup', lastName: 'User', email: 'admin@tzw.ltd', password: 'User12345!',
     }, false);
     if (r.status !== 409) throw new Error(`duplicate expected 409 got ${r.status}`);
     pass('POST /auth/register duplicate → 409');
@@ -103,7 +116,10 @@ async function run() {
     pass('GET /users (admin)');
 
     // User role — should get 403 on admin users list
-    const userLogin = await req('POST', '/auth/login', { email: 'user@tzw.ltd', password: 'Password123!' }, false);
+    const userLogin = await req('POST', '/auth/login', { email: 'user@tzw.ltd', password: 'User12345!' }, false);
+    if (userLogin.status !== 200 || !userLogin.data?.data?.token) {
+      throw new Error(`user login ${userLogin.status}`);
+    }
     const userToken = userLogin.data.data.token;
     const oldToken = token;
     token = userToken;
@@ -135,7 +151,6 @@ async function run() {
 
   const passed = results.filter((r) => r.ok).length;
   const failed = results.filter((r) => !r.ok);
-  console.log('\n=== API TEST RESULTS ===\n');
   results.forEach((r) => console.log(r.ok ? '  PASS' : '  FAIL', r.name, r.err || ''));
   console.log(`\n${passed}/${results.length} passed`);
   if (failed.length) process.exit(1);

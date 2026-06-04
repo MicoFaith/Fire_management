@@ -1,4 +1,5 @@
-import { useEffect, useState } from 'react';
+import { useCallback, useEffect, useState } from 'react';
+import Pagination from '../components/Pagination';
 import { Plus, CheckCircle, X, Calendar, Clock, User } from 'lucide-react';
 import api from '../api/client';
 import { useAuth } from '../context/AuthContext';
@@ -17,6 +18,9 @@ const emptyForm = { extinguisherId: '', inspectionDate: '', inspectionTime: '09:
 export default function Inspections() {
   const { user } = useAuth();
   const [inspections, setInspections] = useState([]);
+  const [page, setPage] = useState(1);
+  const [pagination, setPagination] = useState({ total: 0, totalPages: 1, limit: 10 });
+  const [statusCounts, setStatusCounts] = useState({});
   const [extinguishers, setExtinguishers] = useState([]);
   const [inspectors, setInspectors] = useState([]);
   const [filterStatus, setFilterStatus] = useState('ALL');
@@ -28,24 +32,32 @@ export default function Inspections() {
 
   const canManage = ['ADMIN', 'INSPECTOR'].includes(user?.role);
 
-  const load = () => api.get('/inspections').then((r) => setInspections(r.data.data));
+  const load = useCallback(() => {
+    const params = {
+      page,
+      limit: 10,
+      ...(filterStatus !== 'ALL' && { status: filterStatus }),
+    };
+    return api.get('/inspections', { params }).then((r) => {
+      setInspections(r.data.data);
+      setPagination(r.data.pagination);
+      if (r.data.meta?.statusCounts) setStatusCounts(r.data.meta.statusCounts);
+    });
+  }, [page, filterStatus]);
+
+  useEffect(() => { load(); }, [load]);
+  useEffect(() => { setPage(1); }, [filterStatus]);
 
   useEffect(() => {
-    load();
-    api.get('/extinguishers').then((r) => setExtinguishers(r.data.data));
+    api.get('/extinguishers', { params: { page: 1, limit: 100 } }).then((r) => setExtinguishers(r.data.data));
     if (canManage) {
-      api.get('/users').then((r) => setInspectors(r.data.data.filter((u) => u.role === 'INSPECTOR'))).catch(() => {});
+      api.get('/users', { params: { page: 1, limit: 100 } })
+        .then((r) => setInspectors(r.data.data.filter((u) => u.role === 'INSPECTOR')))
+        .catch(() => {});
     }
-  }, []);
+  }, [canManage]);
 
-  const filtered = filterStatus === 'ALL'
-    ? inspections
-    : inspections.filter((i) => i.status === filterStatus);
-
-  const counts = ALL_STATUSES.reduce((acc, s) => {
-    acc[s] = inspections.filter((i) => i.status === s).length;
-    return acc;
-  }, {});
+  const totalInspections = Object.values(statusCounts).reduce((a, b) => a + b, 0) || pagination.total;
 
   const handleSchedule = async (e) => {
     e.preventDefault();
@@ -90,7 +102,7 @@ export default function Inspections() {
       <div className="flex flex-wrap items-center justify-between gap-4">
         <div>
           <h1 className="text-2xl font-bold text-slate-900">Inspections</h1>
-          <p className="text-slate-500">Schedule and track fire extinguisher inspections — {inspections.length} total</p>
+          <p className="text-slate-500">Schedule and track fire extinguisher inspections — {totalInspections} total</p>
         </div>
         <button type="button" onClick={() => { setShowForm(true); setError(''); }}
           className="flex items-center gap-2 rounded-lg bg-red-600 px-4 py-2.5 text-sm font-semibold text-white shadow-sm hover:bg-red-700 transition-colors">
@@ -102,18 +114,18 @@ export default function Inspections() {
       <div className="flex flex-wrap gap-2">
         <button type="button" onClick={() => setFilterStatus('ALL')}
           className={`rounded-full px-4 py-1.5 text-sm font-medium transition-colors ${filterStatus === 'ALL' ? 'bg-slate-900 text-white' : 'bg-white border border-slate-200 text-slate-600 hover:bg-slate-50'}`}>
-          All ({inspections.length})
+          All ({totalInspections})
         </button>
         {ALL_STATUSES.map((s) => (
           <button key={s} type="button" onClick={() => setFilterStatus(s)}
             className={`rounded-full px-4 py-1.5 text-sm font-medium transition-colors ${filterStatus === s ? 'bg-slate-900 text-white' : 'bg-white border border-slate-200 text-slate-600 hover:bg-slate-50'}`}>
-            {s.charAt(0) + s.slice(1).toLowerCase()} ({counts[s] || 0})
+            {s.charAt(0) + s.slice(1).toLowerCase()} ({statusCounts[s] || 0})
           </button>
         ))}
       </div>
 
       {/* Inspection cards */}
-      {filtered.length === 0 ? (
+      {inspections.length === 0 ? (
         <div className="rounded-xl border border-dashed border-slate-300 bg-white p-12 text-center">
           <Calendar className="mx-auto h-10 w-10 text-slate-300" />
           <p className="mt-2 text-slate-500">No inspections found</p>
@@ -132,7 +144,7 @@ export default function Inspections() {
               </tr>
             </thead>
             <tbody className="divide-y divide-slate-100">
-              {filtered.map((i) => (
+              {inspections.map((i) => (
                 <tr key={i.id} className="hover:bg-slate-50 transition-colors">
                   <td className="px-6 py-4 font-semibold text-slate-900">{i.extinguisher?.serialNumber}</td>
                   <td className="px-6 py-4 text-slate-600">{i.extinguisher?.location}</td>
@@ -178,6 +190,13 @@ export default function Inspections() {
               ))}
             </tbody>
           </table>
+          <Pagination
+            page={pagination.page}
+            totalPages={pagination.totalPages}
+            total={pagination.total}
+            limit={pagination.limit}
+            onPageChange={setPage}
+          />
         </div>
       )}
 

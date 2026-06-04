@@ -1,4 +1,5 @@
-import { useEffect, useState } from 'react';
+import { useCallback, useEffect, useState } from 'react';
+import Pagination from '../components/Pagination';
 import { Plus, X, Wrench, User, Calendar } from 'lucide-react';
 import api from '../api/client';
 import { useAuth } from '../context/AuthContext';
@@ -11,6 +12,8 @@ const emptyForm = {
 export default function Maintenance() {
   const { user } = useAuth();
   const [records, setRecords] = useState([]);
+  const [page, setPage] = useState(1);
+  const [pagination, setPagination] = useState({ total: 0, totalPages: 1, limit: 10 });
   const [extinguishers, setExtinguishers] = useState([]);
   const [showForm, setShowForm] = useState(false);
   const [form, setForm] = useState(emptyForm);
@@ -18,10 +21,16 @@ export default function Maintenance() {
 
   const canLog = ['ADMIN', 'INSPECTOR'].includes(user?.role);
 
-  const load = () => api.get('/maintenance').then((r) => setRecords(r.data.data));
+  const load = useCallback(() => {
+    return api.get('/maintenance', { params: { page, limit: 10 } }).then((r) => {
+      setRecords(r.data.data);
+      setPagination(r.data.pagination);
+    });
+  }, [page]);
+
+  useEffect(() => { load(); }, [load]);
   useEffect(() => {
-    load();
-    api.get('/extinguishers').then((r) => setExtinguishers(r.data.data));
+    api.get('/extinguishers', { params: { page: 1, limit: 100 } }).then((r) => setExtinguishers(r.data.data));
   }, []);
 
   const handleSubmit = async (e) => {
@@ -48,7 +57,7 @@ export default function Maintenance() {
       <div className="flex flex-wrap items-center justify-between gap-4">
         <div>
           <h1 className="text-2xl font-bold text-slate-900">Maintenance Log</h1>
-          <p className="text-slate-500">Record and track maintenance activities — {records.length} entries</p>
+          <p className="text-slate-500">Record and track maintenance activities — {pagination.total} entries</p>
         </div>
         {canLog && (
           <button type="button" onClick={() => { setShowForm(true); setError(''); setForm(emptyForm); }}
@@ -102,6 +111,13 @@ export default function Maintenance() {
               )}
             </div>
           ))}
+          <Pagination
+            page={pagination.page}
+            totalPages={pagination.totalPages}
+            total={pagination.total}
+            limit={pagination.limit}
+            onPageChange={setPage}
+          />
         </div>
       )}
 

@@ -1,4 +1,5 @@
-import { useEffect, useState } from 'react';
+import { useCallback, useEffect, useState } from 'react';
+import Pagination from '../components/Pagination';
 import { Users as UsersIcon, Plus, X } from 'lucide-react';
 import api from '../api/client';
 import { useAuth } from '../context/AuthContext';
@@ -17,14 +18,22 @@ const emptyForm = {
 export default function Users() {
   const { user: currentUser } = useAuth();
   const [users, setUsers] = useState([]);
+  const [page, setPage] = useState(1);
+  const [pagination, setPagination] = useState({ total: 0, totalPages: 1, limit: 10 });
   const [updating, setUpdating] = useState(null);
   const [showForm, setShowForm] = useState(false);
   const [form, setForm] = useState(emptyForm);
   const [formError, setFormError] = useState('');
   const [formLoading, setFormLoading] = useState(false);
 
-  const load = () => api.get('/users').then((r) => setUsers(r.data.data));
-  useEffect(() => { load(); }, []);
+  const load = useCallback(() => {
+    return api.get('/users', { params: { page, limit: 10 } }).then((r) => {
+      setUsers(r.data.data);
+      setPagination(r.data.pagination);
+    });
+  }, [page]);
+
+  useEffect(() => { load(); }, [load]);
 
   const updateRole = async (id, role) => {
     setUpdating(id);
@@ -68,7 +77,7 @@ export default function Users() {
       <div className="flex flex-wrap items-center justify-between gap-4">
         <div>
           <h1 className="text-2xl font-bold text-slate-900">User Management</h1>
-          <p className="text-slate-500">Create accounts and manage roles — {users.length} users</p>
+          <p className="text-slate-500">Create accounts and manage roles — {pagination.total} users</p>
         </div>
         <div className="flex flex-wrap items-center gap-3">
           <div className="flex gap-2">
@@ -164,6 +173,13 @@ export default function Users() {
             ))}
           </tbody>
         </table>
+        <Pagination
+          page={pagination.page}
+          totalPages={pagination.totalPages}
+          total={pagination.total}
+          limit={pagination.limit}
+          onPageChange={setPage}
+        />
       </div>
 
       {showForm && (

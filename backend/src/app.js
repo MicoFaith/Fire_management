@@ -1,5 +1,6 @@
 import express from 'express';
 import cors from 'cors';
+import { securityHeaders, apiRateLimit } from '../shared/middleware/security.js';
 import path from 'path';
 import { fileURLToPath } from 'url';
 import swaggerUi from 'swagger-ui-express';
@@ -19,8 +20,10 @@ const swaggerDocument = YAML.load(path.join(__dirname, '../swagger/openapi.yaml'
 
 const app = express();
 
-app.use(cors({ origin: process.env.FRONTEND_URL || '*', credentials: true }));
-app.use(express.json());
+app.use(securityHeaders);
+app.use(apiRateLimit);
+app.use(cors({ origin: process.env.FRONTEND_URL || 'http://localhost:5173', credentials: true }));
+app.use(express.json({ limit: '1mb' }));
 
 mountEmailVerificationPage(app);
 mountFrontendRedirects(app);

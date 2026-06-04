@@ -2,6 +2,7 @@ import { Router } from 'express';
 import { body, validationResult } from 'express-validator';
 import prisma from '../../shared/lib/prisma.js';
 import { authenticate, authorize } from '../../shared/middleware/auth.js';
+import { parsePagination, paginatedJson } from '../../shared/utils/pagination.js';
 
 const router = Router();
 
@@ -12,21 +13,34 @@ async function notifyUser(userId, type, message) {
 router.get('/', authenticate, async (req, res) => {
   const { status } = req.query;
   const validStatuses = ['SCHEDULED', 'COMPLETED', 'OVERDUE', 'CANCELLED'];
+  const { page, limit, skip, take } = parsePagination(req.query);
 
   const where = req.user.role === 'USER' ? { scheduledById: req.user.id } : {};
   if (status && validStatuses.includes(status)) where.status = status;
 
-  const inspections = await prisma.inspection.findMany({
-    where,
-    include: {
-      extinguisher: { select: { id: true, serialNumber: true, location: true, type: true } },
-      scheduledBy: { select: { id: true, firstName: true, lastName: true, email: true } },
-      inspector: { select: { id: true, firstName: true, lastName: true, email: true } },
-    },
-    orderBy: { inspectionDate: 'asc' },
-  });
+  const [inspections, total, statusGroups] = await Promise.all([
+    prisma.inspection.findMany({
+      where,
+      skip,
+      take,
+      include: {
+        extinguisher: { select: { id: true, serialNumber: true, location: true, type: true } },
+        scheduledBy: { select: { id: true, firstName: true, lastName: true, email: true } },
+        inspector: { select: { id: true, firstName: true, lastName: true, email: true } },
+      },
+      orderBy: { inspectionDate: 'asc' },
+    }),
+    prisma.inspection.count({ where }),
+    prisma.inspection.groupBy({ by: ['status'], where, _count: { _all: true } }),
+  ]);
 
-  res.json({ success: true, data: inspections });
+  const statusCounts = Object.fromEntries(statusGroups.map((g) => [g.status, g._count._all]));
+  return res.json({
+    success: true,
+    data: inspections,
+    pagination: { page, limit, total, totalPages: Math.max(1, Math.ceil(total / limit)) },
+    meta: { statusCounts },
+  });
 });
 
 router.get('/:id', authenticate, async (req, res) => {

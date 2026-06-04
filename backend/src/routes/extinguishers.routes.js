@@ -3,6 +3,7 @@ import { body, validationResult } from 'express-validator';
 import prisma from '../../shared/lib/prisma.js';
 import { authenticate, authorize } from '../../shared/middleware/auth.js';
 import { toExtinguisherResponse } from '../../shared/utils/extinguisherDto.js';
+import { parsePagination } from '../../shared/utils/pagination.js';
 
 const router = Router();
 
@@ -20,9 +21,30 @@ const createRules = [
   body('status').optional().isIn(STATUSES),
 ];
 
-router.get('/', authenticate, async (_req, res) => {
-  const items = await prisma.fireExtinguisher.findMany({ orderBy: { createdAt: 'desc' } });
-  res.json({ success: true, data: items.map(toExtinguisherResponse) });
+router.get('/', authenticate, async (req, res) => {
+  const { page, limit, skip, take } = parsePagination(req.query);
+  const { search, status } = req.query;
+  const where = {};
+  if (status && STATUSES.includes(status)) where.status = status;
+  if (search?.trim()) {
+    const q = search.trim();
+    where.OR = [
+      { serialNumber: { contains: q, mode: 'insensitive' } },
+      { location: { contains: q, mode: 'insensitive' } },
+    ];
+  }
+  const [items, total, statusGroups] = await Promise.all([
+    prisma.fireExtinguisher.findMany({ where, skip, take, orderBy: { createdAt: 'desc' } }),
+    prisma.fireExtinguisher.count({ where }),
+    prisma.fireExtinguisher.groupBy({ by: ['status'], _count: { _all: true } }),
+  ]);
+  const statusCounts = Object.fromEntries(statusGroups.map((g) => [g.status, g._count._all]));
+  return res.json({
+    success: true,
+    data: items.map(toExtinguisherResponse),
+    pagination: { page, limit, total, totalPages: Math.max(1, Math.ceil(total / limit)) },
+    meta: { statusCounts },
+  });
 });
 
 router.get('/:id', authenticate, async (req, res) => {

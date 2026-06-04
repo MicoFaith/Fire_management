@@ -95,9 +95,9 @@ Open http://localhost:5173
 
 | Email | Password | Role |
 |-------|----------|------|
-| admin@tzw.ltd | Password123! | ADMIN |
-| inspector@tzw.ltd | Password123! | INSPECTOR |
-| user@tzw.ltd | Password123! | USER |
+| admin@tzw.ltd | User12345! | ADMIN |
+| inspector@tzw.ltd | User12345! | INSPECTOR |
+| user@tzw.ltd | User12345! | USER |
 
 ## Postman API Testing
 

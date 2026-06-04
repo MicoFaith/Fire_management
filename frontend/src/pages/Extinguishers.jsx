@@ -1,7 +1,8 @@
-import { useEffect, useState } from 'react';
+import { useCallback, useEffect, useState } from 'react';
 import { Plus, Pencil, Trash2, Search, X, Flame } from 'lucide-react';
 import api from '../api/client';
 import { useAuth } from '../context/AuthContext';
+import Pagination from '../components/Pagination';
 
 const TYPES = ['WATER', 'CO2', 'FOAM', 'DRY_CHEMICAL'];
 const TYPE_LABELS = { WATER: 'Water', CO2: 'CO₂', FOAM: 'Foam', DRY_CHEMICAL: 'Dry Chemical' };
@@ -31,6 +32,9 @@ const empty = {
 export default function Extinguishers() {
   const { user } = useAuth();
   const [items, setItems] = useState([]);
+  const [page, setPage] = useState(1);
+  const [pagination, setPagination] = useState({ total: 0, totalPages: 1, limit: 10 });
+  const [statusCounts, setStatusCounts] = useState({});
   const [search, setSearch] = useState('');
   const [filterStatus, setFilterStatus] = useState('ALL');
   const [modal, setModal] = useState(null);
@@ -41,20 +45,24 @@ export default function Extinguishers() {
   const canEdit = ['ADMIN', 'INSPECTOR'].includes(user?.role);
   const canDelete = user?.role === 'ADMIN';
 
-  const load = () => api.get('/extinguishers').then((r) => setItems(r.data.data));
-  useEffect(() => { load(); }, []);
+  const load = useCallback(() => {
+    const params = {
+      page,
+      limit: 10,
+      ...(search.trim() && { search: search.trim() }),
+      ...(filterStatus !== 'ALL' && { status: filterStatus }),
+    };
+    return api.get('/extinguishers', { params }).then((r) => {
+      setItems(r.data.data);
+      setPagination(r.data.pagination);
+      if (r.data.meta?.statusCounts) setStatusCounts(r.data.meta.statusCounts);
+    });
+  }, [page, search, filterStatus]);
 
-  const filtered = items.filter((e) => {
-    const matchesSearch = e.serialNumber.toLowerCase().includes(search.toLowerCase())
-      || e.location.toLowerCase().includes(search.toLowerCase());
-    const matchesStatus = filterStatus === 'ALL' || e.status === filterStatus;
-    return matchesSearch && matchesStatus;
-  });
+  useEffect(() => { load(); }, [load]);
+  useEffect(() => { setPage(1); }, [search, filterStatus]);
 
-  const counts = STATUSES.reduce((acc, s) => {
-    acc[s] = items.filter((e) => e.status === s).length;
-    return acc;
-  }, {});
+  const totalRegistered = Object.values(statusCounts).reduce((a, b) => a + b, 0) || pagination.total;
 
   const openCreate = () => { setForm(empty); setError(''); setModal('create'); };
   const openEdit = (item) => {
@@ -107,7 +115,7 @@ export default function Extinguishers() {
       <div className="flex flex-wrap items-center justify-between gap-4">
         <div>
           <h1 className="text-2xl font-bold text-slate-900">Fire Extinguishers</h1>
-          <p className="text-slate-500">Manage inventory across all facilities — {items.length} units registered</p>
+          <p className="text-slate-500">Manage inventory across all facilities — {totalRegistered} units registered</p>
         </div>
         {canEdit && (
           <button type="button" onClick={openCreate}
@@ -121,12 +129,12 @@ export default function Extinguishers() {
       <div className="flex flex-wrap gap-2">
         <button type="button" onClick={() => setFilterStatus('ALL')}
           className={`rounded-full px-4 py-1.5 text-sm font-medium transition-colors ${filterStatus === 'ALL' ? 'bg-slate-900 text-white' : 'bg-white border border-slate-200 text-slate-600 hover:bg-slate-50'}`}>
-          All ({items.length})
+          All ({totalRegistered})
         </button>
         {STATUSES.map((s) => (
           <button key={s} type="button" onClick={() => setFilterStatus(s)}
             className={`rounded-full px-4 py-1.5 text-sm font-medium transition-colors ${filterStatus === s ? 'bg-slate-900 text-white' : 'bg-white border border-slate-200 text-slate-600 hover:bg-slate-50'}`}>
-            {s.charAt(0) + s.slice(1).toLowerCase()} ({counts[s] || 0})
+            {s.charAt(0) + s.slice(1).toLowerCase()} ({statusCounts[s] || 0})
           </button>
         ))}
       </div>
@@ -158,14 +166,14 @@ export default function Extinguishers() {
             </tr>
           </thead>
           <tbody className="divide-y divide-slate-100">
-            {filtered.length === 0 ? (
+            {items.length === 0 ? (
               <tr>
                 <td colSpan={canEdit || canDelete ? 7 : 6} className="px-6 py-12 text-center text-slate-500">
                   <Flame className="mx-auto mb-2 h-8 w-8 text-slate-300" />
                   No extinguishers found
                 </td>
               </tr>
-            ) : filtered.map((item) => (
+            ) : items.map((item) => (
               <tr key={item.id} className="hover:bg-slate-50 transition-colors">
                 <td className="px-6 py-4 font-semibold text-slate-900">{item.serialNumber}</td>
                 <td className="px-6 py-4 text-slate-600">{item.location}</td>
@@ -204,6 +212,13 @@ export default function Extinguishers() {
             ))}
           </tbody>
         </table>
+        <Pagination
+          page={pagination.page}
+          totalPages={pagination.totalPages}
+          total={pagination.total}
+          limit={pagination.limit}
+          onPageChange={setPage}
+        />
       </div>
 
       {/* Add / Edit Modal */}

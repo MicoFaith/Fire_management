@@ -24,7 +24,7 @@ node scripts/test-api.js
 node scripts/test-verification-flow.js
 ```
 
-## Demo accounts (password: `Password123!`)
+## Demo accounts (password: `User12345!`)
 
 | Role | Email |
 |------|-------|
@@ -41,6 +41,7 @@ node scripts/test-verification-flow.js
 
 ### Admin
 - [ ] Dashboard charts load
+- [ ] List pages show **pagination** (Prev/Next, page counts) on Extinguishers, Users, Inspections, Maintenance, Notifications
 - [ ] Users: create inspector/user, change role, delete
 - [ ] Extinguishers: register unit (sizes: 2.5, 5, 9, 12 lb)
 - [ ] Reports: all tabs + CSV/PDF export

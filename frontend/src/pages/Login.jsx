@@ -73,13 +73,13 @@ export default function Login() {
           RESTful microservices platform for managing fire extinguishers, inspections, compliance, and real-time reporting.
         </p>
         <div className="mt-12">
-          <p className="text-sm text-slate-400">Demo accounts (password: Password123!)</p>
+          <p className="text-sm text-slate-400">Demo accounts (password: User12345!)</p>
           <div className="mt-3 flex flex-wrap gap-2">
             {DEMO_ACCOUNTS.map((d) => (
               <button
                 key={d.email}
                 type="button"
-                onClick={() => { setEmail(d.email); setPassword('Password123!'); }}
+                onClick={() => { setEmail(d.email); setPassword('User12345!'); }}
                 className="rounded-lg border border-slate-600 bg-slate-800/50 px-3 py-1.5 text-xs text-slate-300 hover:border-red-500 hover:text-white"
               >
                 {d.label}
@@ -176,7 +176,7 @@ export default function Login() {
             </form>
 
             <p className="mt-4 text-center text-xs text-slate-500 lg:hidden">
-              Demo password: Password123!
+              Demo password: User12345!
             </p>
 
             <p className="mt-6 text-center text-sm text-slate-600">

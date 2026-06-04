@@ -4,11 +4,12 @@ import bcrypt from 'bcryptjs';
 const prisma = new PrismaClient();
 
 async function main() {
-  const passwordHash = await bcrypt.hash('Password123!', 12);
+  const passwordHash = await bcrypt.hash('User12345!', 12);
+  const demoAuth = { passwordHash, emailVerified: true, enabled: true };
 
   const admin = await prisma.user.upsert({
     where: { email: 'admin@tzw.ltd' },
-    update: {},
+    update: demoAuth,
     create: {
       firstName: 'System', lastName: 'Administrator',
       email: 'admin@tzw.ltd', passwordHash, role: 'ADMIN', emailVerified: true,
@@ -17,7 +18,7 @@ async function main() {
 
   const inspector1 = await prisma.user.upsert({
     where: { email: 'inspector@tzw.ltd' },
-    update: {},
+    update: demoAuth,
     create: {
       firstName: 'James', lastName: 'Mukamana',
       email: 'inspector@tzw.ltd', passwordHash, role: 'INSPECTOR', emailVerified: true,
@@ -26,7 +27,7 @@ async function main() {
 
   const inspector2 = await prisma.user.upsert({
     where: { email: 'grace@tzw.ltd' },
-    update: {},
+    update: demoAuth,
     create: {
       firstName: 'Grace', lastName: 'Uwimana',
       email: 'grace@tzw.ltd', passwordHash, role: 'INSPECTOR', emailVerified: true,
@@ -35,7 +36,7 @@ async function main() {
 
   await prisma.user.upsert({
     where: { email: 'user@tzw.ltd' },
-    update: {},
+    update: demoAuth,
     create: {
       firstName: 'Alice', lastName: 'Uwase',
       email: 'user@tzw.ltd', passwordHash, role: 'USER', emailVerified: true,
@@ -160,7 +161,7 @@ async function main() {
   });
 
   console.log('\n  ✅ Database seeded successfully');
-  console.log('\n  🔐 Demo credentials (password: Password123!)');
+  console.log('\n  🔐 Demo credentials (password: User12345!)');
   console.log('     ADMIN     → admin@tzw.ltd');
   console.log('     INSPECTOR → inspector@tzw.ltd');
   console.log('     USER      → user@tzw.ltd\n');

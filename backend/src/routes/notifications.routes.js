@@ -1,16 +1,32 @@
 import { Router } from 'express';
 import prisma from '../../shared/lib/prisma.js';
 import { authenticate } from '../../shared/middleware/auth.js';
+import { parsePagination } from '../../shared/utils/pagination.js';
 
 const router = Router();
 
 router.get('/', authenticate, async (req, res) => {
-  const notifications = await prisma.notification.findMany({
-    where: { userId: req.user.id },
-    orderBy: { createdAt: 'desc' },
-    take: 50,
+  const { page, limit, skip, take } = parsePagination(req.query, { defaultLimit: 15 });
+  const where = { userId: req.user.id };
+  const [notifications, total, unreadCount] = await Promise.all([
+    prisma.notification.findMany({ where, skip, take, orderBy: { createdAt: 'desc' } }),
+    prisma.notification.count({ where }),
+    prisma.notification.count({ where: { ...where, read: false } }),
+  ]);
+  return res.json({
+    success: true,
+    data: notifications,
+    pagination: { page, limit, total, totalPages: Math.max(1, Math.ceil(total / limit)) },
+    meta: { unreadCount },
   });
-  res.json({ success: true, data: notifications });
+});
+
+router.post('/read-all', authenticate, async (req, res) => {
+  await prisma.notification.updateMany({
+    where: { userId: req.user.id, read: false },
+    data: { read: true },
+  });
+  res.json({ success: true, message: 'All notifications marked as read' });
 });
 
 router.patch('/:id/read', authenticate, async (req, res) => {

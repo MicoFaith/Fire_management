@@ -33,7 +33,7 @@
             "header": [{ "key": "Content-Type", "value": "application/json" }],
             "body": {
               "mode": "raw",
-              "raw": "{\n  \"firstName\": \"Test\",\n  \"lastName\": \"User\",\n  \"email\": \"test@example.com\",\n  \"password\": \"Password123!\"\n}"
+              "raw": "{\n  \"firstName\": \"Test\",\n  \"lastName\": \"User\",\n  \"email\": \"test@example.com\",\n  \"password\": \"User12345!\"\n}"
             },
             "url": "{{baseUrl}}/auth/register"
           }
@@ -129,7 +129,7 @@
             "header": [{ "key": "Content-Type", "value": "application/json" }],
             "body": {
               "mode": "raw",
-              "raw": "{\n  \"firstName\": \"New\",\n  \"lastName\": \"Inspector\",\n  \"email\": \"new.inspector@tzw.ltd\",\n  \"password\": \"Password123!\",\n  \"role\": \"INSPECTOR\"\n}"
+              "raw": "{\n  \"firstName\": \"New\",\n  \"lastName\": \"Inspector\",\n  \"email\": \"new.inspector@tzw.ltd\",\n  \"password\": \"User12345!\",\n  \"role\": \"INSPECTOR\"\n}"
             },
             "url": "{{baseUrl}}/users"
           }
@@ -150,7 +150,7 @@
             "header": [{ "key": "Content-Type", "value": "application/json" }],
             "body": {
               "mode": "raw",
-              "raw": "{\n  \"currentPassword\": \"Password123!\",\n  \"newPassword\": \"Password123!\"\n}"
+              "raw": "{\n  \"currentPassword\": \"User12345!\",\n  \"newPassword\": \"User12345!\"\n}"
             },
             "url": "{{baseUrl}}/users/change-password"
           }

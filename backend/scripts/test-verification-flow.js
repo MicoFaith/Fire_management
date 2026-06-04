@@ -4,7 +4,7 @@ import { PrismaClient } from '@prisma/client';
 const BASE = 'http://localhost:8080/api/v1';
 const prisma = new PrismaClient();
 const testEmail = `autotest.${Date.now()}@tzw-test.local`;
-const password = 'Password123!';
+const password = 'User12345!';
 
 function pass(msg) { console.log('  PASS', msg); }
 function fail(msg, err) { console.log('  FAIL', msg, err || ''); process.exitCode = 1; }
@@ -19,8 +19,26 @@ async function json(method, path, body) {
   return { status: res.status, data };
 }
 
+async function checkApi() {
+  try {
+    const res = await fetch('http://localhost:8080/api/health');
+    if (!res.ok) throw new Error(`health ${res.status}`);
+  } catch (err) {
+    console.error('\n  API is not running on http://localhost:8080');
+    console.error('  Start the backend first:\n');
+    console.error('    cd backend');
+    console.error('    npm run dev:microservices\n');
+    console.error('  Then run this test again.\n');
+    if (err.cause?.code === 'ECONNREFUSED' || err.code === 'ECONNREFUSED') {
+      process.exit(1);
+    }
+    throw err;
+  }
+}
+
 async function run() {
   console.log('\n=== Email Verification Flow Test ===\n');
+  await checkApi();
   console.log('Test email:', testEmail);
 
   const reg = await json('POST', '/auth/register', {

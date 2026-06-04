@@ -5,3 +5,8 @@ dist/
 *.db-journal
 .DS_Store
 backend/database/exports/*.db
+backend/.env
+.env
+# Keep latest SQL backup for exam handover; ignore timestamped dumps
+backend/database/exports/fems-backup-2*.sql
+!backend/database/exports/fems-backup-latest.sql

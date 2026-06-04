@@ -2,22 +2,29 @@ import { Router } from 'express';
 import { body, validationResult } from 'express-validator';
 import prisma from '../../shared/lib/prisma.js';
 import { authenticate, authorize } from '../../shared/middleware/auth.js';
+import { parsePagination, paginatedJson } from '../../shared/utils/pagination.js';
 
 const router = Router();
 
 router.get('/', authenticate, async (req, res) => {
   const { extinguisherId } = req.query;
   const where = extinguisherId ? { extinguisherId } : {};
+  const { page, limit, skip, take } = parsePagination(req.query);
 
-  const records = await prisma.maintenanceLog.findMany({
-    where,
-    include: {
-      extinguisher: { select: { id: true, serialNumber: true, location: true, type: true } },
-      inspector: { select: { id: true, firstName: true, lastName: true } },
-    },
-    orderBy: { maintenanceDate: 'desc' },
-  });
-  res.json({ success: true, data: records });
+  const [records, total] = await Promise.all([
+    prisma.maintenanceLog.findMany({
+      where,
+      skip,
+      take,
+      include: {
+        extinguisher: { select: { id: true, serialNumber: true, location: true, type: true } },
+        inspector: { select: { id: true, firstName: true, lastName: true } },
+      },
+      orderBy: { maintenanceDate: 'desc' },
+    }),
+    prisma.maintenanceLog.count({ where }),
+  ]);
+  return paginatedJson(res, records, total, page, limit);
 });
 
 router.get('/:id', authenticate, async (req, res) => {

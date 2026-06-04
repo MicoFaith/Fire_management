@@ -4,6 +4,7 @@ import { body, validationResult } from 'express-validator';
 import prisma from '../../shared/lib/prisma.js';
 import { authenticate, authorize } from '../../shared/middleware/auth.js';
 import { toUserResponse } from '../../shared/utils/userDto.js';
+import { parsePagination, paginatedJson } from '../../shared/utils/pagination.js';
 
 const router = Router();
 
@@ -62,9 +63,13 @@ router.put('/change-password', authenticate, [
   res.json({ success: true, message: 'Password changed successfully' });
 });
 
-router.get('/', authenticate, authorize('ADMIN'), async (_req, res) => {
-  const users = await prisma.user.findMany({ orderBy: { createdAt: 'desc' } });
-  res.json({ success: true, data: users.map(toUserResponse) });
+router.get('/', authenticate, authorize('ADMIN'), async (req, res) => {
+  const { page, limit, skip, take } = parsePagination(req.query);
+  const [users, total] = await Promise.all([
+    prisma.user.findMany({ skip, take, orderBy: { createdAt: 'desc' } }),
+    prisma.user.count(),
+  ]);
+  return paginatedJson(res, users.map(toUserResponse), total, page, limit);
 });
 
 router.post('/', authenticate, authorize('ADMIN'), [
