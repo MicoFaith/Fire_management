@@ -49,7 +49,7 @@ export default function Layout() {
       >
         <div className="flex items-center justify-between border-b border-slate-700 px-6 py-5">
           <div className="flex items-center gap-3">
-            <div className="flex h-10 w-10 items-center justify-center rounded-lg bg-red-600">
+            <div className="flex h-10 w-10 items-center justify-center rounded-lg bg-gradient-to-br from-red-500 to-red-700 ring-1 ring-red-400/30">
               <Flame className="h-6 w-6" />
             </div>
             <div>
@@ -69,15 +69,22 @@ export default function Layout() {
               to={to}
               onClick={closeSidebar}
               className={({ isActive }) =>
-                `flex items-center gap-3 rounded-lg px-3 py-2.5 text-sm font-medium transition-colors ${
+                `group relative flex items-center gap-3 rounded-lg px-3 py-2.5 text-sm font-medium transition-all ${
                   isActive
-                    ? 'bg-red-600 text-white'
+                    ? 'bg-gradient-to-r from-red-600 to-red-500 text-white shadow-sm shadow-red-900/40'
                     : 'text-slate-300 hover:bg-slate-800 hover:text-white'
                 }`
               }
             >
-              <Icon className="h-5 w-5" />
-              {label}
+              {({ isActive }) => (
+                <>
+                  {isActive && (
+                    <span className="absolute inset-y-1.5 left-0 w-1 rounded-r-full bg-white/80" />
+                  )}
+                  <Icon className={`h-5 w-5 shrink-0 transition-transform ${isActive ? '' : 'group-hover:scale-110'}`} />
+                  {label}
+                </>
+              )}
             </NavLink>
           ))}
         </nav>

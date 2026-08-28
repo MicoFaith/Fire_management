@@ -10,6 +10,7 @@ import {
   InventoryTypeBar,
   InspectionStatusPie,
   ComplianceBar,
+  InspectionsTrend,
 } from '../components/DashboardCharts';
 
 const STATUS_STYLES = {
@@ -26,6 +27,7 @@ export default function Dashboard() {
   const [compliance, setCompliance] = useState(null);
   const [inspectionStats, setInspectionStats] = useState(null);
   const [recent, setRecent] = useState([]);
+  const [allInspections, setAllInspections] = useState([]);
 
   const greeting = () => {
     const h = new Date().getHours();
@@ -46,7 +48,9 @@ export default function Dashboard() {
       setInventory(inv.data.data);
       setCompliance(comp.data.data);
       setInspectionStats(inspReport.data.data);
-      setRecent(insp.data.data.slice(0, 6));
+      const inspList = insp.data.data || [];
+      setAllInspections(inspList);
+      setRecent(inspList.slice(0, 6));
     }).catch(() => {});
   }, []);
 
@@ -103,6 +107,17 @@ export default function Dashboard() {
           icon={Wrench}
           color="emerald"
         />
+      </div>
+
+      {/* Trend */}
+      <div>
+        <div className="mb-4 flex items-center gap-2">
+          <TrendingUp className="h-5 w-5 text-red-600" />
+          <h2 className="text-lg font-semibold text-slate-900">Inspection Trends</h2>
+        </div>
+        <ChartCard title="Inspections over time" subtitle="Completed vs scheduled over the last 6 months">
+          <InspectionsTrend inspections={allInspections} />
+        </ChartCard>
       </div>
 
       {/* Charts */}
